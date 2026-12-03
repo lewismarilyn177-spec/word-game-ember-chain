@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ember Chain</title>
+<style>
+  :root {
+    --bg: #14100e; --panel: #1f1712; --panel2: #2a1e15; --line: #3d2b1c;
+    --ink: #f2e4d0; --dim: #9c8770; --ember: #ff7a29; --gold: #ffd166;
+    --teal: #3ddc97; --danger: #ff5544;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink);
+    font-family: Georgia, 'Times New Roman', serif; user-select: none; -webkit-user-select: none; }
+  #embers { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+  #app { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; align-items: center; }
+  header { width: 100%; max-width: 720px; display: flex; align-items: baseline; justify-content: space-between;
+    padding: 10px 16px 0; }
+  h1 { font-size: 26px; letter-spacing: 6px; margin: 0; color: var(--gold); text-transform: uppercase;
+    text-shadow: 0 0 18px rgba(255,122,41,.55); font-weight: normal; }
+  .stats { display: flex; gap: 18px; font-size: 15px; color: var(--dim); }
+  .stats b { color: var(--ink); font-size: 18px; }
+  main { flex: 1; width: 100%; max-width: 720px; padding: 8px 16px; display: flex; flex-direction: column; }
+  .spark { display:inline-block; width:10px; height:10px; margin-right:3px; border-radius:50%;
+    background: radial-gradient(circle at 35% 35%, #ffd166, #ff7a29 70%); box-shadow: 0 0 8px #ff7a29aa; }
+  .tile:focus, button:focus { outline: none; }
+  #screen-play { justify-content: center; }
+  .screen { display: none; flex: 1; flex-direction: column; align-items: center; }
+  .screen.on { display: flex; }
+
+  /* how to play */
+  .rules { background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 20px 26px; margin: auto 0; max-width: 640px; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
+  .rules h2 { color: var(--ember); letter-spacing: 3px; text-transform: uppercase; font-size: 18px; margin: 0 0 12px; }
+  .rules li { margin: 8px 0; line-height: 1.45; font-size: 16px; }
+  .rules .twist { color: var(--gold); }
+  kbd { background: var(--panel2); border: 1px solid var(--line); border-radius: 4px; padding: 1px 7px;
+    font-family: inherit; font-size: 14px; color: var(--ink); }
+  .btnrow { display: flex; gap: 14px; margin: 18px 0 0; justify-content: center; }
+  button { font-family: inherit; font-size: 17px; letter-spacing: 2px; text-transform: uppercase;
+    background: linear-gradient(180deg, #4a2c15, #33200f); color: var(--gold);
+    border: 1px solid #6b4526; border-radius: 10px; padding: 12px 30px; cursor: pointer; }
+  button:hover { box-shadow: 0 0 16px rgba(255,122,41,.5); }
+  button:active { transform: translateY(1px); }
+
+  /* play */
+  #chainPrev { color: var(--dim); font-size: 15px; margin: 6px 0 2px; height: 22px; }
+  #chainPrev b { color: var(--gold); font-size: 18px; }
+  #burnWrap { width: 100%; max-width: 520px; height: 10px; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 6px; overflow: hidden; margin: 4px 0 10px; }
+  #burn { height: 100%; width: 100%; background: linear-gradient(90deg, var(--ember), var(--gold)); transition: width .12s linear; }
+  #forge { min-height: 64px; width: 100%; max-width: 520px; background: var(--panel); border: 1px dashed var(--line);
+    border-radius: 12px; display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 12px;
+    font-size: 30px; letter-spacing: 5px; }
+  #forge .slot { min-width: 40px; height: 48px; border-bottom: 2px solid var(--line); display: flex; align-items: center;
+    justify-content: center; color: var(--ink); text-shadow: 0 0 10px rgba(255,122,41,.6); }
+  #forge .slot.gold { color: var(--gold); }
+  #rack { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .tile { width: 56px; height: 62px; border-radius: 9px; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; background: linear-gradient(180deg, #34241668, #241812), var(--panel2);
+    border: 1px solid #553a22; cursor: pointer; font-size: 28px; color: var(--ink); position: relative;
+    transition: transform .08s; touch-action: manipulation; }
+  .tile .pts { position: absolute; bottom: 3px; right: 6px; font-size: 11px; color: var(--dim); }
+  .tile.gold { border-color: var(--gold); color: var(--gold); box-shadow: 0 0 12px rgba(255,209,102,.4); }
+  .tile.used { opacity: .22; pointer-events: none; }
+  .tile:hover { transform: translateY(-3px); }
+  #feedback { height: 26px; margin: 10px 0 4px; font-size: 16px; letter-spacing: 1px; }
+  .ok { color: var(--teal); } .bad { color: var(--danger); } .warn { color: var(--gold); }
+  .keyrow { display: flex; gap: 10px; margin-top: 4px; }
+  .keyrow button { padding: 8px 18px; font-size: 14px; }
+
+  /* word log */
+  #log { position: fixed; right: 14px; top: 60px; width: 190px; text-align: left; z-index: 1; }
+  #log .w { display: flex; justify-content: space-between; font-size: 14px; color: var(--dim); padding: 2px 0;
+    animation: rise .3s ease; }
+  #log .w b { color: var(--ink); }
+  #log .w.chainhead { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 4px; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; } }
+
+  /* end */
+  .summary { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 26px 40px;
+    margin: auto 0; text-align: center; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
+  .summary h2 { color: var(--ember); letter-spacing: 4px; margin: 0 0 6px; text-transform: uppercase; }
+  .summary .big { font-size: 44px; color: var(--gold); margin: 8px 0; }
+  .summary .row { color: var(--dim); font-size: 15px; margin: 3px 0; }
+  .summary .row b { color: var(--ink); }
+  #newbest { color: var(--teal); letter-spacing: 2px; height: 22px; }
+</style>
+</head>
+<body>
+<canvas id="embers" aria-hidden="true"></canvas>
+<div id="app">
+  <header>
+    <h1>Ember Chain</h1>
+    <div class="stats"><span>Score <b id="sScore">0</b></span><span>Chain <b id="sChain">0</b></span><span>Sparks <b id="sSparks">3</b></span></div>
+  </header>
+  <main>
+    <section class="screen on" id="screen-rules">
+      <div class="rules">
+        <h2>How to play</h2>
+        <ul>
+          <li>Type a word from the tiles in your rack, then press <kbd>Enter</kbd>.</li>
+          <li class="twist">The chain twist: every word must begin with the last letter of your previous word — forge one unbroken chain of words.</li>
+          <li>The furnace burns! Finish each word before the burn bar empties or you lose a spark.</li>
+          <li>Gold letters double that word's score. Longer words score much more.</li>
+          <li>Lose all 3 sparks and the forge goes cold.</li>
+        </ul>
+        <div class="btnrow"><button id="btnPlay">Begin forging</button></div>
+      </div>
+    </section>
+    <section class="screen" id="screen-play">
+      <div id="chainPrev"></div>
+      <div id="burnWrap"><div id="burn"></div></div>
+      <div id="forge"></div>
+      <div id="rack"></div>
+      <div id="feedback"></div>
+      <div class="keyrow"><button id="btnBack">⌫ Erase</button><button id="btnEnter">Forge ⏎</button></div>
+    </section>
+    <section class="screen" id="screen-end">
+      <div class="summary">
+        <h2>The forge goes cold</h2>
+        <div class="big" id="endScore">0</div>
+        <div id="newbest"></div>
+        <div class="row">Longest word: <b id="endLong">—</b></div>
+        <div class="row">Longest chain: <b id="endChain">0</b></div>
+        <div class="row">Words forged: <b id="endWords">0</b></div>
+        <div class="btnrow"><button id="btnAgain">Forge again</button></div>
+      </div>
+    </section>
+  </main>
+</div>
+<div id="log"></div>
+<script type="module" src="./src/embers.js"></script>
+</body>
+</html>
