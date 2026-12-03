@@ -58,6 +58,15 @@ function refillRack() {
     const letter = drawLetter();
     rack.push({ letter, gold: rand() < goldChance(), used: false });
   }
+  // the forge stays playable: guarantee tiles for the next chain letter so a chain can always continue
+  if (lastLetter) {
+    const have = rack.filter((t) => !t.used && t.letter === lastLetter).length;
+    const want = Math.min(RACK_SIZE - rack.filter((t) => !t.used).length, Math.max(0, 2 - have));
+    for (let k = 0; k < want; k++) {
+      const idx = rack.findIndex((t) => !t.used && t.letter !== lastLetter);
+      if (idx >= 0) rack[idx] = { letter: lastLetter, gold: rand() < goldChance(), used: false };
+    }
+  }
 }
 
 // ---------- rendering ----------
